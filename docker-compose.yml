@@ -1,0 +1,60 @@
+name: ft_transcendence
+
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d transcendence_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - transcendence
+
+  backend:
+    container_name: backend
+    build:
+      context: ./backend
+      target: prod
+    env_file: .env
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL_PROD}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL_PROD}
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - transcendence
+
+  nginx:
+    container_name: nginx
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: prod
+      args:
+        WASM_CARGO_FLAGS: "--no-default-features"
+    ports:
+      - "8443:443"
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+    networks:
+      - transcendence
+
+volumes:
+  postgres_data:
+    name: transcendence_postgres
+
+networks:
+  transcendence:
+    driver: bridge

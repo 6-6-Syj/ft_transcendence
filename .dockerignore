@@ -1,0 +1,24 @@
+
+# Rust / chess-engine
+**/target
+chess-engine/pkg
+chess-engine/baseline
+chess-engine/bench-results
+
+# Node
+**/node_modules
+**/dist
+
+# WASM generated (re-build in image)
+frontend/src/wasm/*.js
+frontend/src/wasm/*.wasm
+
+# Divers
+.git
+.gitignore
+.env
+.vscode
+**/*.pdf
+**/*.svg
+!frontend/public/**
+**/bench-results

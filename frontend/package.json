@@ -1,0 +1,35 @@
+{
+  "name": "frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^7.0.0",
+    "@babylonjs/loaders": "^7.0.0",
+    "@tailwindcss/vite": "^4.3.2",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-icons": "^5.7.0",
+    "react-router-dom": "^6.28.0",
+    "socket.io-client": "^4.8.3",
+    "tailwindcss": "^4.3.2",
+    "validator": "13.15.35"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/react": "^18.2.21",
+    "@types/react-dom": "^18.2.7",
+    "@types/validator": "^13.15.3",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.2.2",
+    "vite": "^8.0.12",
+    "vitest": "^4.1.9"
+  }
+}

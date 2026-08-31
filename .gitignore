@@ -1,0 +1,27 @@
+.env
+.vscode
+
+env.local
+
+# Node
+node_modules
+
+# Prisma
+prisma/*.db
+
+dist
+target
+chess-engine/pkg/
+frontend/src/wasm/
+pkg
+*.pdf
+*.svg
+*.txt
+*.nvmrc
+*.png
+
+!frontend/public/**
+frontend/test-results/
+
+# nginx TLS certs (self-signed, generated locally — never commit keys)
+nginx/certs/

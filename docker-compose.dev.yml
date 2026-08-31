@@ -1,0 +1,94 @@
+name: transcendence_dev
+
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d transcendence_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - transcendence
+
+  backend:
+    container_name: backend
+    build:
+      context: ./backend
+      target: dev
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/uploads:/app/uploads 
+      - ./backend/prisma:/app/prisma 
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - transcendence
+    environment:
+      DATABASE_URL: $DATABASE_URL
+      FRONTEND_URL: ${FRONTEND_URL_DEV}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL_DEV}
+
+
+  studio:
+    container_name: prisma-studio
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      target: dev
+    command: npx prisma studio --port 5555 --browser none
+    env_file: .env
+    ports:
+      - "5555:5555"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - transcendence
+    environment:
+      DATABASE_URL: $DATABASE_URL
+
+  frontend:
+    container_name: frontend
+    image: ft_transcendence-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: dev
+      args:
+        WASM_CARGO_FLAGS: ""
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+    depends_on:
+      - backend
+    networks:
+      - transcendence
+
+volumes:
+  postgres_data:
+
+networks:
+  transcendence:
+    driver: bridge

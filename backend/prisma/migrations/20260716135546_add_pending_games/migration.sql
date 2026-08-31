@@ -1,0 +1,5 @@
+-- AlterEnum
+ALTER TYPE "GameStatus" ADD VALUE 'PENDING';
+
+-- AlterTable
+ALTER TABLE "Game" ALTER COLUMN "status" SET DEFAULT 'PENDING';

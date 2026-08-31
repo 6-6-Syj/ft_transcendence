@@ -1,0 +1,180 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Status {
+  ONLINE
+  OFFLINE
+}
+
+enum Activity {
+  AVAILABLE
+  IN_QUEUE
+  IN_GAME
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  username String @unique
+  email    String @unique
+
+  pendingEmail String?
+
+  passwordHash  String?
+  googleId      String?  @unique
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  avatarUrl     String   @default("default_avatar.png")
+  status        Status   @default(OFFLINE)
+
+  activity Activity @default(AVAILABLE)
+
+  gamesAsWhite Game[] @relation("WhitePlayer")
+  gamesAsBlack Game[] @relation("BlackPlayer")
+
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+
+  friend1         Friendship[] @relation("Friend1")
+  friend2         Friendship[] @relation("Friend2")
+  friendsSent     Friendship[] @relation("Requester")
+  friendsReceived Friendship[] @relation("Receiver")
+
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  blocking         Block[]   @relation("Blocking")
+  blockedBy        Block[]   @relation("BlockedBy")
+}
+
+model RefreshToken {
+  id Int @id @default(autoincrement())
+
+  tokenHash String @unique
+
+  userId Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+enum TokenType {
+  ACCOUNT_VALIDATION
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+model VerificationToken {
+  type      TokenType
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
+  expiresAt DateTime
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum GameResult {
+  ONGOING
+  WHITE_WIN
+  BLACK_WIN
+  DRAW
+}
+
+enum Color {
+  WHITE
+  BLACK
+}
+
+enum GameStatus {
+  PENDING
+  ACTIVE
+  WHITE_DISCONNECTED
+  BLACK_DISCONNECTED
+  ABANDONED
+  FINISHED
+}
+
+model Game {
+  id Int @id @default(autoincrement())
+
+  whiteId Int
+  white   User @relation("WhitePlayer", fields: [whiteId], references: [id])
+  blackId Int
+  black   User @relation("BlackPlayer", fields: [blackId], references: [id])
+
+  result GameResult @default(ONGOING)
+
+  fen   String[]
+  moves String[]
+
+  // Timings
+  initialTimeSecs Int
+  incrementMs     Int @default(3000)
+  whiteTimeMs     Int
+  blackTimeMs     Int
+
+  activeColor   Color
+  turnStartedAt DateTime
+
+  // Disconnection
+  status              GameStatus @default(PENDING)
+  gracePeriodSecs     Int        @default(30)
+  whiteDisconnectedAt DateTime?
+  blackDisconnectedAt DateTime?
+  forfeitAt           DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Friendship {
+  id Int @id @default(autoincrement())
+
+  friend1Id Int
+  friend1   User @relation("Friend1", fields: [friend1Id], references: [id], onDelete: Cascade)
+
+  friend2Id Int
+  friend2   User @relation("Friend2", fields: [friend2Id], references: [id], onDelete: Cascade)
+
+  requesterId Int
+  requester   User @relation("Requester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  receiverId Int
+  receiver   User @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  status String // "pending" | "accepted"
+
+  @@unique([friend1Id, friend2Id])
+}
+
+model Message {
+  id          Int    @id @default(autoincrement())
+  senderId    Int
+  sender      User   @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId Int
+  recipient   User   @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  content     String
+
+  createdAt DateTime  @default(now())
+  readAt    DateTime? // Null till viewed
+
+  @@index([senderId, recipientId])
+}
+
+model Block {
+  blockerId Int
+  blocker   User @relation("Blocking", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId Int
+  blocked   User @relation("BlockedBy", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+}

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Game" ADD COLUMN     "incrementMs" INTEGER NOT NULL DEFAULT 3000;
